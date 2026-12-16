@@ -1,0 +1,4 @@
+:root { font-family: Inter, Roboto, Arial, sans-serif; color: #202b3c; }
+body { margin: 0; background: #f3f5f8; }
+.directory-page { max-width: 1180px; margin: 0 auto; }
+.q-table th { font-weight: 600; }

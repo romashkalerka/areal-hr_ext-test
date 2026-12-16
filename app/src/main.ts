@@ -1,0 +1,9 @@
+import { createApp } from 'vue';
+import { Quasar, Notify, Dialog } from 'quasar';
+import '@quasar/extras/material-icons/material-icons.css';
+import 'quasar/src/css/index.sass';
+import './style.css';
+import App from './App.vue';
+import router from './router';
+
+createApp(App).use(router).use(Quasar, { plugins: { Notify, Dialog }, config: { brand: { primary: '#315b9a' } } }).mount('#app');
