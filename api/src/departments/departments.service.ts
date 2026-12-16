@@ -21,8 +21,16 @@ export class DepartmentsService extends CrudService {
     if (!Number.isSafeInteger(organizationId) || organizationId < 1) throw new BadRequestException('Выберите организацию');
     const org = await this.db.query('SELECT id FROM organizations WHERE id = $1 AND deleted_at IS NULL', [organizationId]);
     if (!org.rowCount) throw new BadRequestException('Организация не найдена или удалена');
+    if (selfId) {
+      const current = await this.db.query('SELECT organization_id FROM departments WHERE id = $1 AND deleted_at IS NULL', [selfId]);
+      if (current.rowCount && Number(current.rows[0].organization_id) !== organizationId) {
+        const children = await this.db.query('SELECT id FROM departments WHERE parent_id = $1 AND deleted_at IS NULL LIMIT 1', [selfId]);
+        if (children.rowCount) throw new BadRequestException('Нельзя перенести отдел в другую организацию, пока у него есть активные вложенные отделы');
+      }
+    }
     if (input.parent_id === null || input.parent_id === undefined || input.parent_id === '') return;
     const parentId = Number(input.parent_id);
+    if (!Number.isSafeInteger(parentId) || parentId < 1) throw new BadRequestException('Некорректный идентификатор родительского отдела');
     if (parentId === selfId) throw new BadRequestException('Отдел не может быть родителем самому себе');
     const parent = await this.db.query('SELECT id, organization_id FROM departments WHERE id = $1 AND deleted_at IS NULL', [parentId]);
     if (!parent.rowCount) throw new BadRequestException('Родительский отдел не найден или удалён');
@@ -30,7 +38,7 @@ export class DepartmentsService extends CrudService {
     if (selfId) {
       const descendants = await this.db.query(`WITH RECURSIVE tree AS (
         SELECT id FROM departments WHERE parent_id = $1 AND deleted_at IS NULL
-        UNION ALL SELECT d.id FROM departments d JOIN tree t ON d.parent_id = t.id WHERE d.deleted_at IS NULL
+        UNION SELECT d.id FROM departments d JOIN tree t ON d.parent_id = t.id WHERE d.deleted_at IS NULL
       ) SELECT id FROM tree WHERE id = $2`, [selfId, parentId]);
       if (descendants.rowCount) throw new BadRequestException('Нельзя переместить отдел внутрь собственного подразделения');
     }

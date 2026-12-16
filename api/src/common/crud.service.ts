@@ -26,8 +26,7 @@ export class CrudService {
   }
 
   async create(input: Record<string, unknown>) {
-    const data = this.pick(input);
-    this.validate(data, true);
+    const data = this.validate(this.pick(input), true);
     const keys = Object.keys(data);
     const values = Object.values(data);
     const placeholders = keys.map((_, i) => `$${i + 1}`);
@@ -41,9 +40,9 @@ export class CrudService {
 
   async update(id: number, input: Record<string, unknown>) {
     await this.findOne(id);
-    const data = this.pick(input);
-    if (!Object.keys(data).length) throw new BadRequestException('Не переданы поля для изменения');
-    this.validate(data, false);
+    const picked = this.pick(input);
+    if (!Object.keys(picked).length) throw new BadRequestException('Не переданы поля для изменения');
+    const data = this.validate(picked, false);
     const keys = Object.keys(data);
     const values = Object.values(data);
     const sets = keys.map((key, i) => `${key} = $${i + 1}`);
@@ -74,10 +73,13 @@ export class CrudService {
 
   private pick(input: Record<string, unknown>) {
     const result: Record<string, unknown> = {};
-    for (const key of this.fields) if (input[key] !== undefined) result[key] = input[key];
+    for (const key of this.fields) {
+      if (input[key] === undefined) continue;
+      result[key] = key === 'parent_id' && input[key] === '' ? null : input[key];
+    }
     return result;
   }
-  private validate(data: Record<string, unknown>, creating: boolean) {
+  private validate(data: Record<string, unknown>, creating: boolean): Record<string, unknown> {
     const schema: Record<string, any> = {
       name: Joi.string().trim().min(1).max(255),
       comment: Joi.string().allow('', null),
@@ -85,8 +87,9 @@ export class CrudService {
       parent_id: Joi.number().integer().positive().allow(null),
     };
     if (creating) schema.name = schema.name.required();
-    const { error } = Joi.object(schema).validate(data, { abortEarly: false, convert: true });
+    const { error, value } = Joi.object(schema).validate(data, { abortEarly: false, convert: true });
     if (error) throw new BadRequestException(error.details.map((item) => item.message).join('; '));
+    return value as Record<string, unknown>;
   }
   private handleDbError(error: any): never {
     if (error?.code === '23505') throw new ConflictException('Запись с таким названием уже существует');

@@ -1,5 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, types } from 'pg';
+
+// PostgreSQL BIGINT identifiers are safely represented as numbers for this application's ID range.
+types.setTypeParser(20, (value) => Number(value));
 
 export const PG_POOL = 'PG_POOL';
 @Global()
