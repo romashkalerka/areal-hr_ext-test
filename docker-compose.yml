@@ -1,2 +1,45 @@
-# Docker Compose configuration will be completed at the deployment preparation stage.
-services: {}
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-areal_hr}
+      POSTGRES_USER: ${POSTGRES_USER:-areal_hr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-areal_hr} -d ${POSTGRES_DB:-areal_hr}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+      dockerfile: ../containers/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-areal_hr}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-areal_hr}
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: ./app
+      dockerfile: ../containers/app/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-9000}:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

@@ -5,31 +5,61 @@
 ## Технологии
 - Frontend: Vue.js 3.5, Quasar, Vite
 - Backend: Node.js 22, NestJS 10
-- Database: PostgreSQL 17
-- Database access: pg
-- Migrations: node-pg-migrate
-- Validation: joi
-- Authentication: @nestjs/passport, Passport Local Strategy
-- Reverse proxy: Nginx
-- Containers: Docker, Docker Compose
-- Documentation: VitePress
+- Database: PostgreSQL 17 (`pg`)
+- Migrations: `node-pg-migrate`
+- Validation: серверная проверка входных данных; Joi предусмотрен для расширения DTO-валидации
+- Containers: Docker / Docker Compose; Nginx для frontend и проксирования API
 
 ## Структура
-- `api/` — серверная часть.
-- `app/` — клиентская часть.
-- `containers/api/` — Dockerfile backend.
-- `containers/app/` — Dockerfile frontend.
-- `docs/` — документация.
-- `api/migrations/` — миграции БД.
-- `docs/database/` — схема базы данных.
+- `api/` — REST API и миграции PostgreSQL.
+- `app/` — Vue 3 + Quasar интерфейс.
+- `containers/` — Dockerfile и конфигурация Nginx.
+- `docs/` — документация и схема БД.
 
-## Статус
-- [x] Репозиторий Git создан.
-- [x] Начальная схема БД подготовлена.
-- [x] Начальная структура каталогов подготовлена.
-- [ ] CRUD-операции.
-- [ ] Управление пользователями и авторизация.
-- [ ] Запуск через Docker Compose.
-- [ ] Пользовательская и административная документация.
+## Реализовано
+- Неделя 1: репозиторий, структура каталогов и схема базы данных.
+- Неделя 2: CRUD организаций, отделов (с вложенностью) и должностей; мягкое удаление; проверка связей.
 
-`.env.example` содержит пример настроек. Создайте локальный `.env` перед запуском. Не добавляйте `.env` в Git.
+## Запуск через Docker Compose
+
+```bash
+cp .env.example .env
+# Измените POSTGRES_PASSWORD на длинный случайный пароль
+docker compose up --build
+```
+
+После запуска:
+- Web UI: http://localhost:9000
+- REST API: http://localhost:3000/api
+
+Миграции БД применяются при старте контейнера API. Данные PostgreSQL сохраняются в Docker volume `postgres_data`.
+
+## Локальная разработка
+
+Требуется Node.js 22 и PostgreSQL 17.
+
+```bash
+cp .env.example .env
+cd api
+cp ../.env .env
+npm install
+# Убедитесь, что DATABASE_URL указывает на ваш PostgreSQL
+npm run migration:up
+npm run start:dev
+```
+
+В другом терминале:
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Vite проксирует `/api` на `http://localhost:3000`.
+
+## API и подробности
+
+См. [документацию второй недели](docs/week-2/README.md).
+
+> Авторизация, кадровые операции, сотрудники и история изменений относятся к следующим этапам задания и здесь пока не заявляются как реализованные.
