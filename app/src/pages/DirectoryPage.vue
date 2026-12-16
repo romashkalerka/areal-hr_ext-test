@@ -38,10 +38,15 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuasar, type QTableColumn } from 'quasar';
 import { directoryApi, type DirectoryRecord, type DirectoryType } from '../services/api';
 const $q = useQuasar();
-const tab = ref<DirectoryType>('organizations');
+const route = useRoute();
+const router = useRouter();
+const validTypes: DirectoryType[] = ['organizations', 'departments', 'positions'];
+const initialType = validTypes.includes(route.params.type as DirectoryType) ? route.params.type as DirectoryType : 'organizations';
+const tab = ref<DirectoryType>(initialType);
 const rows = ref<DirectoryRecord[]>([]);
 const organizations = ref<DirectoryRecord[]>([]);
 const departments = ref<DirectoryRecord[]>([]);
@@ -67,7 +72,7 @@ async function load() {
   } catch (e) { $q.notify({ type:'negative', message:(e as Error).message }); }
   finally { loading.value = false; }
 }
-async function changeTab(value: DirectoryType) { tab.value = value; search.value = ''; await load(); }
+async function changeTab(value: DirectoryType) { tab.value = value; search.value = ''; await router.replace(`/directories/${value}`); await load(); }
 function openCreate() { editing.value = null; error.value = ''; form.value = { name:'', comment:'', organization_id:organizations.value[0]?.id || null, parent_id:null }; dialog.value = true; }
 function openEdit(row: DirectoryRecord) { editing.value = row; error.value = ''; form.value = { name:row.name, comment:row.comment || '', organization_id:row.organization_id || null, parent_id:row.parent_id || null }; dialog.value = true; }
 async function save() {
@@ -90,5 +95,10 @@ function confirmRemove(row: DirectoryRecord) {
   });
 }
 watch(() => form.value.organization_id, (id) => { if (editing.value && id !== editing.value.organization_id) form.value.parent_id = null; });
+watch(() => route.params.type, async (value) => {
+  if (typeof value === 'string' && validTypes.includes(value as DirectoryType) && value !== tab.value) {
+    tab.value = value as DirectoryType; search.value = ''; await load();
+  }
+});
 onMounted(load);
 </script>
