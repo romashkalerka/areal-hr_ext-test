@@ -78,13 +78,13 @@ export class CrudService {
     return result;
   }
   private validate(data: Record<string, unknown>, creating: boolean) {
-    const schema: Record<string, Joi.Schema> = {
+    const schema: Record<string, any> = {
       name: Joi.string().trim().min(1).max(255),
       comment: Joi.string().allow('', null),
       organization_id: Joi.number().integer().positive(),
       parent_id: Joi.number().integer().positive().allow(null),
     };
-    if (creating) schema.name = (schema.name as Joi.StringSchema).required();
+    if (creating) schema.name = schema.name.required();
     const { error } = Joi.object(schema).validate(data, { abortEarly: false, convert: true });
     if (error) throw new BadRequestException(error.details.map((item) => item.message).join('; '));
   }
