@@ -6,8 +6,8 @@ exports.up = (pgm) => {
   });
   pgm.createIndex('organizations', 'name', { unique: true, where: 'deleted_at IS NULL', name: 'organizations_active_name_uq' });
   pgm.createTable('departments', {
-    id: 'id', organization_id: { type: 'bigint', notNull: true, references: 'organizations(id)', onDelete: 'RESTRICT' },
-    parent_id: { type: 'bigint', references: 'departments(id)', onDelete: 'RESTRICT' },
+    id: 'id', organization_id: { type: 'integer', notNull: true, references: 'organizations(id)', onDelete: 'RESTRICT' },
+    parent_id: { type: 'integer', references: 'departments(id)', onDelete: 'RESTRICT' },
     name: { type: 'varchar(255)', notNull: true }, comment: { type: 'text' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
     updated_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') }, deleted_at: { type: 'timestamptz' },
