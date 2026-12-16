@@ -9,11 +9,12 @@
         <q-tab name="organizations" label="Организации"/><q-tab name="departments" label="Отделы"/><q-tab name="positions" label="Должности"/>
       </q-tabs>
       <q-separator/>
-      <div class="row q-pa-md items-center"><q-input v-model="search" dense outlined clearable placeholder="Поиск по названию" class="col-12 col-sm-5"><template #prepend><q-icon name="search"/></template></q-input><q-space/><q-btn flat round icon="refresh" :loading="loading" @click="load" /></div>
+      <div class="row q-pa-md items-center"><q-input v-model="search" dense outlined clearable placeholder="Поиск по названию" class="col-12 col-sm-5"><template #prepend><q-icon name="search"/></template></q-input><q-toggle v-model="includeDeleted" label="Показать удалённые" color="primary" @update:model-value="load" /><q-space/><q-btn flat round icon="refresh" :loading="loading" @click="load" /></div>
       <q-table :rows="filteredRows" :columns="columns" row-key="id" :loading="loading" flat :pagination="{ rowsPerPage: 10 }" no-data-label="Записей пока нет">
         <template #body-cell-parent="props"><q-td :props="props">{{ parentName(props.row.parent_id) }}</q-td></template>
         <template #body-cell-organization="props"><q-td :props="props">{{ organizationName(props.row.organization_id) }}</q-td></template>
-        <template #body-cell-actions="props"><q-td :props="props" class="text-right"><q-btn flat round dense icon="edit" color="primary" @click="openEdit(props.row)"><q-tooltip>Изменить</q-tooltip></q-btn><q-btn flat round dense icon="delete_outline" color="negative" @click="confirmRemove(props.row)"><q-tooltip>Удалить</q-tooltip></q-btn></q-td></template>
+        <template #body-cell-deleted="props"><q-td :props="props"><q-badge v-if="props.row.deleted_at" color="negative">Удалена</q-badge><q-badge v-else color="positive">Активна</q-badge></q-td></template>
+        <template #body-cell-actions="props"><q-td :props="props" class="text-right"><q-btn flat round dense icon="edit" color="primary" :disable="!!props.row.deleted_at" @click="openEdit(props.row)"><q-tooltip>Изменить</q-tooltip></q-btn><q-btn flat round dense icon="delete_outline" color="negative" :disable="!!props.row.deleted_at" @click="confirmRemove(props.row)"><q-tooltip>Удалить</q-tooltip></q-btn></q-td></template>
       </q-table>
     </q-card>
 
@@ -50,6 +51,7 @@ const tab = ref<DirectoryType>(initialType);
 const rows = ref<DirectoryRecord[]>([]);
 const organizations = ref<DirectoryRecord[]>([]);
 const departments = ref<DirectoryRecord[]>([]);
+const includeDeleted = ref(false);
 const loading = ref(false); const saving = ref(false); const dialog = ref(false); const search = ref(''); const error = ref('');
 const editing = ref<DirectoryRecord | null>(null);
 const form = ref<{name:string; comment:string; organization_id:number|null; parent_id:number|null}>({ name:'', comment:'', organization_id:null, parent_id:null });
@@ -57,6 +59,7 @@ const columns = computed<QTableColumn[]>(() => {
   const base: QTableColumn[] = [{ name:'name', label:'Наименование', field:'name', align:'left', sortable:true }];
   if (tab.value === 'organizations') base.push({ name:'comment', label:'Комментарий', field:'comment', align:'left' });
   if (tab.value === 'departments') base.push({ name:'organization', label:'Организация', field:'organization_id', align:'left' }, { name:'parent', label:'Родительский отдел', field:'parent_id', align:'left' }, { name:'comment', label:'Комментарий', field:'comment', align:'left' });
+  if (includeDeleted.value) base.push({ name:'deleted', label:'Статус', field:'deleted_at', align:'left' });
   base.push({ name:'actions', label:'Действия', field:'id', align:'right' }); return base;
 });
 const filteredRows = computed(() => rows.value.filter(r => `${r.name} ${r.comment || ''}`.toLowerCase().includes(search.value.toLowerCase())));
@@ -67,7 +70,7 @@ function organizationName(id?: number) { return organizations.value.find(o => o.
 async function load() {
   loading.value = true; error.value = '';
   try {
-    const [data, orgs, deps] = await Promise.all([directoryApi.list(tab.value), directoryApi.list('organizations'), directoryApi.list('departments')]);
+    const [data, orgs, deps] = await Promise.all([directoryApi.list(tab.value, includeDeleted.value), directoryApi.list('organizations'), directoryApi.list('departments')]);
     rows.value = data; organizations.value = orgs; departments.value = deps;
   } catch (e) { $q.notify({ type:'negative', message:(e as Error).message }); }
   finally { loading.value = false; }
