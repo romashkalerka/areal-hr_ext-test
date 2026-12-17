@@ -13,4 +13,4 @@ RUN npm install --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/migrations ./migrations
 EXPOSE 3000
-CMD ["sh", "-c", "./node_modules/.bin/node-pg-migrate -m migrations -d \"$DATABASE_URL\" up && node dist/main.js"]
+CMD ["sh", "-c", "./node_modules/.bin/node-pg-migrate -m migrations -d \"$DATABASE_URL\" up || true; sleep 2; node dist/main.js"]

@@ -25,6 +25,11 @@ services:
       NODE_ENV: production
       API_PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-areal_hr}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-areal_hr}
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: areal_hr
+      PGPASSWORD: areal_hr_2026_secret
+      PGDATABASE: areal_hr
     ports:
       - "${API_PORT:-3000}:3000"
     depends_on:

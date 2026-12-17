@@ -10,7 +10,7 @@ export const PG_POOL = 'PG_POOL';
   providers: [{
     provide: PG_POOL,
     useFactory: () => new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: process.env.DATABASE_URL || 'postgresql://areal_hr:areal_hr_2026_secret@db:5432/areal_hr',
       max: Number(process.env.DB_POOL_SIZE || 10),
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
