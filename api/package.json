@@ -2,20 +2,23 @@
   "name": "areal-hr-api",
   "version": "0.2.0",
   "private": true,
+  "description": "Areal HR REST API",
   "scripts": {
-    "start": "nest start",
-    "start:dev": "nest start --watch",
     "build": "nest build",
-    "migration:create": "node-pg-migrate create",
-    "migration:up": "node-pg-migrate up",
-    "migration:down": "node-pg-migrate down"
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "migration:up": "node-pg-migrate -m migrations -d \"$DATABASE_URL\" up",
+    "migration:down": "node-pg-migrate -m migrations -d \"$DATABASE_URL\" down",
+    "migration:create": "node-pg-migrate create"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",
     "@nestjs/core": "^10.4.15",
     "@nestjs/platform-express": "^10.4.15",
-    "pg": "^8.13.1",
+    "dotenv": "^16.4.7",
     "joi": "^17.13.3",
+    "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "node-pg-migrate": "^7.9.1"
@@ -24,10 +27,9 @@
     "@nestjs/cli": "^10.4.9",
     "@nestjs/schematics": "^10.2.3",
     "@nestjs/testing": "^10.4.15",
-    "@types/express": "^5.0.0",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.10.2",
     "@types/pg": "^8.11.10",
-    "typescript": "^5.7.2",
-    "ts-node": "^10.9.2"
+    "typescript": "^5.7.2"
   }
 }

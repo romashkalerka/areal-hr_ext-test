@@ -7,31 +7,63 @@
 - Backend: Node.js 22, NestJS 10
 - Database: PostgreSQL 17 (`pg`)
 - Migrations: `node-pg-migrate`
-- Validation: Joi
-- Containers: Docker / Docker Compose
+- Validation: серверная проверка входных данных; Joi предусмотрен для расширения DTO-валидации
+- Containers: Docker / Docker Compose; Nginx для frontend и проксирования API
 
 ## Структура
 - `api/` — REST API и миграции PostgreSQL.
-- `app/` — клиентское приложение Vue + Quasar.
-- `containers/` — Dockerfile frontend и backend.
-- `docs/` — документация и схема БД Draw.io.
+- `app/` — Vue 3 + Quasar интерфейс.
+- `containers/` — Dockerfile и конфигурация Nginx.
+- `docs/` — документация и схема БД.
 
 ## Реализовано
-- [x] Схема базы данных и структура проекта (первая неделя).
-- [x] Разделение адреса сотрудника на `house`, `building`, `apartment`.
-- [x] `deleted_at` для `employee_passports`, `employee_addresses`, `employee_files`.
-- [x] Миграция начальной схемы PostgreSQL.
-- [x] REST CRUD организаций, отделов и должностей.
-- [x] Мягкое удаление для справочников.
-- [x] Интерфейс управления организациями, отделами и должностями.
-- [x] Docker Compose для локального запуска.
+- Неделя 1: репозиторий, структура каталогов и схема базы данных.
+- Неделя 2: CRUD организаций, отделов (с вложенностью) и должностей; мягкое удаление; проверка связей; просмотр удалённых записей.
 
-## Запуск
-1. Скопируйте `.env.example` в `.env`.
-2. Замените `POSTGRES_PASSWORD` на свой пароль.
-3. Выполните `docker compose up --build`.
-4. Откройте http://localhost:9000.
+## Запуск через Docker Compose
 
-API: http://localhost:3000/api. Подробности и примеры запросов — в `docs/README.md`.
+```bash
+cp .env.example .env
+# Измените POSTGRES_PASSWORD на длинный случайный пароль
+docker compose up --build
+```
 
-> На данном этапе реализованы справочники второй недели. Кадровые операции, авторизация, управление пользователями и оставшиеся сущности будут добавляться последующими этапами.
+После запуска:
+- Web UI: http://localhost:9000
+- REST API: http://localhost:3000/api
+
+Миграции БД применяются при старте контейнера API. Данные PostgreSQL сохраняются в Docker volume `postgres_data`.
+
+## Локальная разработка
+
+Требуется Node.js 22 и PostgreSQL 17.
+
+```bash
+cp .env.example .env
+cd api
+cp ../.env .env
+npm install
+# Убедитесь, что DATABASE_URL указывает на ваш PostgreSQL
+npm run migration:up
+npm run start:dev
+```
+
+В другом терминале:
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Vite проксирует `/api` на `http://localhost:3000`.
+
+## Коммиты и публикация
+
+Изменения второй недели разбиты на отдельные логические коммиты. Для отправки текущей ветки в GitHub выполните `git push origin main`. Перед отправкой проверьте `git status` и `git log --oneline`.
+
+## API и подробности
+
+См. [документацию второй недели](docs/week-2/README.md).
+
+> Авторизация, кадровые операции, сотрудники и история изменений относятся к следующим этапам задания и здесь пока не заявляются как реализованные.
