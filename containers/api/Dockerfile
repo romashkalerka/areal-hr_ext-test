@@ -1,6 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package*.json ./
+COPY api/package*.json ./
+ENV NODE_OPTIONS="--max-old-space-size=450"
 RUN npm install
 COPY api .
 RUN npm run build
